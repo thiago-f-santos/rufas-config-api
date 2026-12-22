@@ -1,6 +1,6 @@
 import pytest
 
-from rufas_config_api.domain import Location, Period, ProviderResult
+from rufas_config_api.domain import ProviderResult, ScenarioContext
 from rufas_config_api.errors import UnknownProviderError
 from rufas_config_api.providers import ProviderRegistry
 
@@ -9,7 +9,7 @@ class StubProvider:
     def __init__(self, name: str) -> None:
         self.name = name
 
-    async def build(self, location: Location, period: Period) -> ProviderResult:
+    async def build(self, context: ScenarioContext) -> ProviderResult:
         return ProviderResult(self.name, (), {})
 
 

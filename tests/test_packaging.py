@@ -67,3 +67,33 @@ def test_provenance_handles_none_period():
 
     assert provenance["request"]["start_year"] is None
     assert provenance["request"]["end_year"] is None
+
+
+def test_build_files_adds_provenance_and_manifest_over_every_file():
+    builder = PackageBuilder(service_version="0.1.0", clock=lambda: GENERATED_AT)
+    files = [
+        PackageFile("metadata.json", b"{}", provider="scenario"),
+        PackageFile("weather.csv", b"year\n", provider="weather"),
+    ]
+    archive_bytes = builder.build_files(files, {"scenario_id": "abc", "generated_at": "x"})
+    with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
+        assert archive.namelist() == [
+            "metadata.json",
+            "weather.csv",
+            "provenance.json",
+            "manifest.json",
+        ]
+        provenance = json.loads(archive.read("provenance.json"))
+        manifest = json.loads(archive.read("manifest.json"))
+        assert provenance["generated_at"] == "2026-10-05T12:00:00+00:00"
+        assert provenance["service"] == {"name": "rufas-config-api", "version": "0.1.0"}
+        assert provenance["scenario_id"] == "abc"
+        assert list(provenance)[:2] == ["generated_at", "service"]
+        assert manifest["generated_at"] == "2026-10-05T12:00:00+00:00"
+        assert [e["path"] for e in manifest["files"]] == [
+            "metadata.json",
+            "weather.csv",
+            "provenance.json",
+        ]
+        for entry in manifest["files"]:
+            assert entry["sha256"] == hashlib.sha256(archive.read(entry["path"])).hexdigest()

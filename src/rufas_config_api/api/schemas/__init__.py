@@ -1,3 +1,4 @@
+from rufas_config_api.api.schemas.errors import ErrorResponse
 from rufas_config_api.api.schemas.soil import (
     SoilDataSchema,
     SoilLayerSchema,
@@ -7,6 +8,7 @@ from rufas_config_api.api.schemas.soil import (
 )
 
 __all__ = [
+    "ErrorResponse",
     "SoilDataSchema",
     "SoilLayerSchema",
     "SoilProfileCreateRequest",
