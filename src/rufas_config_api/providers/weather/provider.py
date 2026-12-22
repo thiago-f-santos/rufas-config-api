@@ -2,7 +2,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from rufas_config_api.clock import Clock, utc_now
-from rufas_config_api.domain import Location, PackageFile, Period, ProviderResult
+from rufas_config_api.domain import Location, PackageFile, Period, ProviderResult, ScenarioContext
 from rufas_config_api.providers.weather.nasa_power import NasaPowerClient
 from rufas_config_api.providers.weather.transform import (
     NASA_TO_RUFAS_COLUMNS,
@@ -23,7 +23,10 @@ class WeatherProvider:
         self._lag_days = lag_days
         self._clock = clock
 
-    async def build(self, location: Location, period: Period) -> ProviderResult:
+    async def build(self, context: ScenarioContext) -> ProviderResult:
+        if context.period is None:
+            raise ValueError("weather provider requires a period")
+        location, period = context.location, context.period
         parameters = tuple(NASA_TO_RUFAS_COLUMNS)
         payload = await self._client.fetch_daily(location, period, parameters)
         rows = to_rufas_rows(payload, period)

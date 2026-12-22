@@ -10,7 +10,7 @@ from rufas_config_api.api.dependencies import (
     TodayDep,
 )
 from rufas_config_api.api.schemas.errors import INPUTS_RESPONSES
-from rufas_config_api.domain import Location, Period
+from rufas_config_api.domain import Location, Period, ScenarioContext
 
 ZIP_MEDIA_TYPE = "application/zip"
 
@@ -99,7 +99,8 @@ async def get_inputs(
         period = None
         filename = f"rufas_inputs_{latitude}_{longitude}.zip"
 
-    results = await asyncio.gather(*(provider.build(location, period) for provider in providers))
+    context = ScenarioContext(location, period, farm=None)
+    results = await asyncio.gather(*(provider.build(context) for provider in providers))
     archive = package_builder.build(results, location, period)
     return Response(
         content=archive,

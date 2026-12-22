@@ -7,9 +7,11 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from rufas_config_api.api.dependencies import get_today
+from rufas_config_api.api.dependencies import get_registry, get_today
 from rufas_config_api.config import Settings
+from rufas_config_api.domain import Location, Period, ProviderResult, ScenarioContext
 from rufas_config_api.main import create_app
+from rufas_config_api.providers import ProviderRegistry
 
 BASE_URL = "https://power.test"
 NASA_ENDPOINT = f"{BASE_URL}/api/temporal/daily/point"
@@ -196,3 +198,39 @@ def test_upstream_timeout_is_a_gateway_timeout(client, respx_mock):
     response = client.get("/inputs", params=QUERY)
 
     assert response.status_code == 504
+
+
+class RecordingProvider:
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.contexts: list[ScenarioContext] = []
+
+    async def build(self, context: ScenarioContext) -> ProviderResult:
+        self.contexts.append(context)
+        return ProviderResult(self.name, (), {})
+
+
+def test_providers_receive_context_without_farm(client):
+    weather, soil = RecordingProvider("weather"), RecordingProvider("soil")
+    client.app.dependency_overrides[get_registry] = lambda: ProviderRegistry([weather, soil])
+
+    response = client.get("/inputs", params=QUERY)
+
+    assert response.status_code == 200
+    expected = ScenarioContext(
+        Location(-16.36, -49.49),
+        Period(date(2020, 1, 1), date(2020, 12, 31), date(2020, 12, 31)),
+        farm=None,
+    )
+    assert weather.contexts == [expected]
+    assert soil.contexts == [expected]
+
+
+def test_soil_only_context_has_no_period(client):
+    soil = RecordingProvider("soil")
+    client.app.dependency_overrides[get_registry] = lambda: ProviderRegistry([soil])
+
+    response = client.get("/inputs?latitude=-17.49&longitude=-51.39&include=soil")
+
+    assert response.status_code == 200
+    assert soil.contexts == [ScenarioContext(Location(-17.49, -51.39))]
