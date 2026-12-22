@@ -16,3 +16,6 @@ class Settings(BaseSettings):
     soil_catalog_path: Path = Path("data/soil/soil_catalog.sqlite")
     soil_max_rings: int = Field(default=80, ge=1)
     municipality_seed_path: Path = DEFAULT_SEED_PATH
+    # MILKIA form minimums (provisional)
+    scenario_min_lactating_cows: int = Field(default=60, ge=1)
+    scenario_min_milking_fraction: float = Field(default=0.30, ge=0, le=1)

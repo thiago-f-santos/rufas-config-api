@@ -105,3 +105,64 @@ def test_no_profile_in_range_returns_404():
     assert data["detail"]["latitude"] == -13.5
     assert data["detail"]["longitude"] == -46.5
     assert data["detail"]["max_distance_km"] == 300.0
+
+
+def test_scenario_validation_error_lists_every_issue():
+    from rufas_config_api.errors import ScenarioValidationError, ValidationIssue
+
+    error = ScenarioValidationError(
+        [
+            ValidationIssue("animal", "herd_information.calf_num", "too many", 30),
+            ValidationIssue("field_1", "field_size", "below minimum", -1.0),
+        ]
+    )
+
+    response = client_raising(error).get("/boom")
+
+    assert response.status_code == 422
+    assert response.json() == {
+        "detail": {
+            "message": "Generated scenario has 2 validation issue(s)",
+            "issues": [
+                {
+                    "file": "animal",
+                    "path": "herd_information.calf_num",
+                    "message": "too many",
+                    "value": 30,
+                },
+                {
+                    "file": "field_1",
+                    "path": "field_size",
+                    "message": "below minimum",
+                    "value": -1.0,
+                },
+            ],
+        }
+    }
+
+
+def test_scenario_validation_error_custom_message():
+    from rufas_config_api.errors import ScenarioValidationError, ValidationIssue
+
+    error = ScenarioValidationError(
+        [ValidationIssue("form", "x", "m", 1)], message="Below minimums"
+    )
+
+    response = client_raising(error).get("/boom")
+
+    assert response.json()["detail"]["message"] == "Below minimums"
+
+
+def test_request_validation_body_matches_fastapi_default_and_survives_infinity():
+    from fastapi.exceptions import RequestValidationError
+
+    error = RequestValidationError(
+        [{"type": "finite_number", "loc": ["body", "x"], "msg": "m", "input": float("inf")}]
+    )
+
+    response = client_raising(error).get("/boom")
+
+    assert response.status_code == 422
+    assert response.json() == {
+        "detail": [{"type": "finite_number", "loc": ["body", "x"], "msg": "m", "input": "inf"}]
+    }
