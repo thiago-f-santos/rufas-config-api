@@ -2,7 +2,7 @@ import hashlib
 import io
 import json
 import zipfile
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from rufas_config_api.clock import Clock, utc_now
@@ -31,6 +31,18 @@ class PackageBuilder:
             PROVENANCE_FILE, _to_json(self._provenance(results, location, period, generated_at))
         )
         packaged = [*provider_files, provenance]
+        manifest = PackageFile(MANIFEST_FILE, _to_json(_manifest(packaged, generated_at)))
+        return _zip([*packaged, manifest])
+
+    def build_files(self, files: Sequence[PackageFile], provenance: Mapping[str, Any]) -> bytes:
+        """Zip ``files`` plus ``provenance.json`` and ``manifest.json`` (``POST /scenarios``)."""
+        generated_at = self._clock().isoformat()
+        ordered = {
+            "generated_at": generated_at,
+            "service": {"name": SERVICE_NAME, "version": self._service_version},
+            **{k: v for k, v in provenance.items() if k not in {"generated_at", "service"}},
+        }
+        packaged = [*files, PackageFile(PROVENANCE_FILE, _to_json(ordered))]
         manifest = PackageFile(MANIFEST_FILE, _to_json(_manifest(packaged, generated_at)))
         return _zip([*packaged, manifest])
 

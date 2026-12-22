@@ -137,3 +137,95 @@ PROFILE_CONFLICT: dict[int | str, dict[str, Any]] = {
         },
     )
 }
+
+
+def _inputs_examples(code: int, *names: str) -> dict[str, Any]:
+    examples = INPUTS_RESPONSES[code]["content"]["application/json"]["examples"]
+    return {name: examples[name] for name in names}
+
+
+_SCENARIO_422 = error_response(
+    "Invalid request: body validation (FastAPI list: unknown `form_version`, extra field, "
+    "parity fractions not summing to 1 within 0.01, `start_year` before 1984, fewer than 6 "
+    "cows...), answers below the MILKIA minimums, a period that is not made of complete "
+    "years, a generated scenario that RuFaS would reject (schema bounds or cross-validation), "
+    "location outside the soil coverage, or days without NASA POWER data.",
+    {
+        "body_validation": (
+            "Body validation (FastAPI)",
+            [
+                {
+                    "type": "value_error",
+                    "loc": ["body", "herd"],
+                    "msg": "Value error, parity_fractions must sum to 1.0 (got 0.9500)",
+                    "input": {
+                        "lactating_cows": 300,
+                        "calves": 150,
+                        "milking_fraction_day1": 0.85,
+                        "parity_fractions": [0.5, 0.2, 0.1, 0.1, 0.05],
+                        "milkings_per_day": 2,
+                        "annual_milk_yield_per_cow_kg": 9000,
+                    },
+                    "ctx": {"error": {}},
+                }
+            ],
+        ),
+        "milkia_minimums": (
+            "Answers below the MILKIA minimums (all violations listed)",
+            {
+                "message": "Form answers below the MILKIA minimums",
+                "issues": [
+                    {
+                        "file": "form",
+                        "path": "herd.lactating_cows",
+                        "message": "must be >= 60 (MILKIA minimum)",
+                        "value": 50,
+                    },
+                    {
+                        "file": "form",
+                        "path": "herd.milking_fraction_day1",
+                        "message": "must be >= 0.3 (MILKIA minimum)",
+                        "value": 0.2,
+                    },
+                ],
+            },
+        ),
+        "scenario_validation": (
+            "Generated scenario rejected by the RuFaS checks",
+            {
+                "message": "Generated scenario has 1 validation issue(s)",
+                "issues": [
+                    {
+                        "file": "animal",
+                        "path": "Number of stalls in calf pen",
+                        "message": (
+                            "rule not satisfied: sum(pen_stall_num) = [15] "
+                            "greater_or_equal_to division(number_of_calves, "
+                            "pen_stocking_density) = [25.0]"
+                        ),
+                        "value": {
+                            "number_of_calves": 30,
+                            "pen_animal_type": "CALF",
+                            "pen_stall_num": 15,
+                            "pen_stocking_density": 1.2,
+                        },
+                    }
+                ],
+            },
+        ),
+        "incomplete_period": (
+            "start_year whose last year is not complete yet",
+            "The simulation period must cover complete years; start_year + years - 1 = 2026 "
+            "is not complete yet (latest available day is 2026-12-15)",
+        ),
+        **_inputs_examples(422, "out_of_coverage", "missing_data"),
+    },
+)
+
+SCENARIOS_RESPONSES: dict[int | str, dict[str, Any]] = {
+    404: INPUTS_RESPONSES[404],
+    422: _SCENARIO_422,
+    500: INPUTS_RESPONSES[500],
+    502: INPUTS_RESPONSES[502],
+    504: INPUTS_RESPONSES[504],
+}

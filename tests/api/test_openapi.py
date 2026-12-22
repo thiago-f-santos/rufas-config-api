@@ -70,3 +70,52 @@ def test_inputs_422_documents_fastapi_validation_list(spec):
 
 def test_inputs_description_says_manifest_covers_other_files(spec):
     assert "every other file" in spec["paths"]["/inputs"]["get"]["description"]
+
+
+@pytest.mark.parametrize("code", ["404", "422", "500", "502", "504"])
+def test_scenarios_declares_error_responses(spec, code):
+    response = _responses(spec, "/scenarios", "post")[code]
+    assert response["description"]
+    assert _schema_ref(response) == ERROR_REF
+    assert response["content"]["application/json"]["examples"]
+
+
+def test_scenarios_declares_zip_success(spec):
+    assert "application/zip" in _responses(spec, "/scenarios", "post")["200"]["content"]
+
+
+def test_scenarios_422_documents_every_kind_of_rejection(spec):
+    examples = _responses(spec, "/scenarios", "post")["422"]["content"]["application/json"][
+        "examples"
+    ]
+    assert {
+        "body_validation",
+        "milkia_minimums",
+        "scenario_validation",
+        "incomplete_period",
+        "out_of_coverage",
+        "missing_data",
+    } <= set(examples)
+    issues = examples["milkia_minimums"]["value"]["detail"]["issues"]
+    assert set(issues[0]) == {"file", "path", "message", "value"}
+
+
+def test_scenarios_operation_is_described(spec):
+    operation = spec["paths"]["/scenarios"]["post"]
+    assert operation["summary"]
+    for name in ("metadata.json", "animal.json", "provenance.json", "every other file"):
+        assert name in operation["description"]
+
+
+def test_scenarios_request_body_has_example(spec):
+    body = spec["paths"]["/scenarios"]["post"]["requestBody"]
+    content = body["content"]["application/json"]
+    assert content["schema"]["$ref"] == "#/components/schemas/ScenarioRequest"
+    example = content["examples"]["goiania"]["value"]
+    assert example["feed"] == {"max_milk_reduction_kg": 2.0}
+    assert body["required"] is True
+
+
+def test_inputs_still_documented_after_scenarios(spec):
+    assert "get" in spec["paths"]["/inputs"]
+    assert "post" not in spec["paths"]["/inputs"]
