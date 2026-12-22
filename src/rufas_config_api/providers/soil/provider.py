@@ -1,7 +1,7 @@
 import json
 from typing import Any
 
-from rufas_config_api.domain import Location, PackageFile, Period, ProviderResult, SoilMatch
+from rufas_config_api.domain import PackageFile, ProviderResult, ScenarioContext, SoilMatch
 from rufas_config_api.providers.soil.service import SoilService
 
 DISTANCE_DECIMALS = 3
@@ -15,8 +15,8 @@ class SoilProvider:
     def __init__(self, soil_service: SoilService) -> None:
         self._soil_service = soil_service
 
-    async def build(self, location: Location, period: Period | None = None) -> ProviderResult:
-        match = await self._soil_service.resolve_soil(location)
+    async def build(self, context: ScenarioContext) -> ProviderResult:
+        match = await self._soil_service.resolve_soil(context.location)
         if isinstance(match.profile.soil_data, (bytes, bytearray)):
             soil_bytes = bytes(match.profile.soil_data)
         elif isinstance(match.profile.soil_data, str):

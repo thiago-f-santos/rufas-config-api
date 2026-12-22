@@ -3,7 +3,7 @@ from datetime import UTC, date, datetime
 import httpx
 import pytest
 
-from rufas_config_api.domain import Location, Period
+from rufas_config_api.domain import Location, Period, ScenarioContext
 from rufas_config_api.providers.weather import WeatherProvider
 from rufas_config_api.providers.weather.nasa_power import NasaPowerClient
 
@@ -12,6 +12,7 @@ ENDPOINT = f"{BASE_URL}/api/temporal/daily/point"
 RETRIEVED_AT = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
 LOCATION = Location(-16.36, -49.49)
 PERIOD = Period(date(2026, 9, 27), date(2026, 9, 28), date(2026, 12, 31))
+CONTEXT = ScenarioContext(LOCATION, PERIOD)
 
 
 @pytest.fixture
@@ -26,7 +27,7 @@ async def test_builds_weather_csv(provider, respx_mock, nasa_payload):
         return_value=httpx.Response(200, json=nasa_payload(PERIOD.start, PERIOD.end))
     )
 
-    result = await provider.build(LOCATION, PERIOD)
+    result = await provider.build(CONTEXT)
 
     [weather_file] = result.files
     assert result.provider == "weather"
@@ -44,7 +45,7 @@ async def test_records_provenance(provider, respx_mock, nasa_payload):
         return_value=httpx.Response(200, json=nasa_payload(PERIOD.start, PERIOD.end))
     )
 
-    result = await provider.build(LOCATION, PERIOD)
+    result = await provider.build(CONTEXT)
 
     assert result.provenance == {
         "source": "NASA POWER",
@@ -68,3 +69,12 @@ async def test_records_provenance(provider, respx_mock, nasa_payload):
         "elevation_m": 807.47,
         "retrieved_at": "2026-10-05T12:00:00+00:00",
     }
+
+
+async def test_requires_a_period(provider, respx_mock):
+    route = respx_mock.get(ENDPOINT)
+
+    with pytest.raises(ValueError, match="weather provider requires a period"):
+        await provider.build(ScenarioContext(LOCATION))
+
+    assert not route.called

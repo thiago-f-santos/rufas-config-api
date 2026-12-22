@@ -3,7 +3,7 @@ import json
 import h3
 import pytest
 
-from rufas_config_api.domain import Location
+from rufas_config_api.domain import Location, ScenarioContext
 from rufas_config_api.domain.soil import SoilProfileDomain
 from rufas_config_api.providers.soil import SoilProvider, SoilService
 from rufas_config_api.providers.soil.adapters.sqlite_memory import SqliteMemorySoilRepository
@@ -36,7 +36,7 @@ async def provider():
 
 @pytest.mark.asyncio
 async def test_returns_profile_soil_json(provider):
-    result = await provider.build(LOCATION)
+    result = await provider.build(ScenarioContext(LOCATION))
 
     [soil_file] = result.files
     assert result.provider == "soil"
@@ -49,7 +49,7 @@ async def test_returns_profile_soil_json(provider):
 async def test_records_provenance(provider):
     cell = h3.latlng_to_cell(-16.68, -49.25, 6)
 
-    result = await provider.build(LOCATION)
+    result = await provider.build(ScenarioContext(LOCATION))
 
     assert result.provenance == {
         "source": "rufas-config-api dynamic soil database",
@@ -69,7 +69,7 @@ async def test_records_rounded_distance_and_fallback(provider):
     req_cell = h3.latlng_to_cell(location.latitude, location.longitude, 6)
     await provider._soil_service.repo.add_coverage_cells([req_cell], region="GO_DF")
 
-    result = await provider.build(location)
+    result = await provider.build(ScenarioContext(location))
 
     assert result.provenance["profile_id"] == "go_test_a"
     assert result.provenance["match_type"] == "fallback_nearest"
