@@ -1,0 +1,16 @@
+{
+  "template": "freestall",
+  "rufas_release": "v1.0.6",
+  "rufas_upstream_commit": "5222452434a6f68af2218d9f0271821946602807",
+  "fork_repository": "thiago-f-santos/RuFaS",
+  "fork_commit": "1b3b9a57e89fc98da583162a62d8e0681671fbb1",
+  "files": {
+    "config": {"local": "config.json", "rufas_path": "input/data/config/example_freestall_config.json", "sha256": "10e3cbad28a7294f59a9894d698547b83eca22c8a3053235b52c853573c2a797"},
+    "animal": {"local": "animal.json", "rufas_path": "input/data/animal/example_freestall_animal.json", "sha256": "fbe28f8c0225e4b09d64545e126794489366c1c4f1b0161d8aff9c28a50ccdc5"},
+    "feed": {"local": "feed.json", "rufas_path": "input/data/feed/example_Midwest_feed.json", "sha256": "93843b112cd80891a7d8a6e57f720dde2be5dc7f39718b90d8e47504aaea01d1"},
+    "field_1": {"local": "field_1.json", "rufas_path": "input/data/field/example_small_field_corn_alf_silage.json", "sha256": "fecd3c7c252967bec80b39e45387ca36a07fa398aefb1cedb14fd03814634e06"},
+    "field_2": {"local": "field_2.json", "rufas_path": "input/data/field/example_small_field_corn_grain_alf_hay.json", "sha256": "aa5f9384aa485766d77d2ec6a1ff3ff915846f414d30e2ece18fc6376d7cd013"},
+    "metadata": {"local": "metadata.json", "rufas_path": "input/metadata/example_freestall_dairy_metadata.json", "sha256": "538a0fd376131c62096a417c44308478d01cf63702994bf5b45294084ed36776"},
+    "properties": {"local": "default_properties.json", "rufas_path": "input/metadata/properties/default.json", "sha256": "812e3bf493cb9752249441dcc222f2f244e5e373f9db916ffffdeed8efab0b36"}
+  }
+}
