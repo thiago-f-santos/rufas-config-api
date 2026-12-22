@@ -10,3 +10,10 @@ dist/
 .superpowers/
 *.sqlite
 *.sqlite.tmp
+
+# pacotes baixados em testes manuais
+/inputs.zip
+/solo.zip
+
+# documentos locais (desenho, planos), fora do repositório
+/docs/

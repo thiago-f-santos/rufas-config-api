@@ -2,6 +2,7 @@ import h3
 from fastapi import APIRouter, HTTPException, Response, status
 
 from rufas_config_api.api.dependencies import SoilRepositoryDep
+from rufas_config_api.api.schemas.errors import PROFILE_CONFLICT, PROFILE_NOT_FOUND
 from rufas_config_api.api.schemas.soil import (
     SoilProfileCreateRequest,
     SoilProfileResponse,
@@ -16,6 +17,7 @@ router = APIRouter(prefix="/soils", tags=["soils"])
     "/profiles",
     status_code=status.HTTP_201_CREATED,
     response_model=SoilProfileResponse,
+    responses=PROFILE_CONFLICT,
 )
 async def create_soil_profile(
     body: SoilProfileCreateRequest,
@@ -55,6 +57,7 @@ async def create_soil_profile(
     "/profiles/{id}",
     status_code=status.HTTP_200_OK,
     response_model=SoilProfileResponse,
+    responses=PROFILE_NOT_FOUND,
 )
 async def get_soil_profile(
     id: str,
@@ -81,6 +84,7 @@ async def get_soil_profile(
     "/profiles/{id}",
     status_code=status.HTTP_200_OK,
     response_model=SoilProfileResponse,
+    responses=PROFILE_NOT_FOUND,
 )
 async def update_soil_profile(
     id: str,
@@ -135,6 +139,7 @@ async def update_soil_profile(
     "/profiles/{id}",
     status_code=status.HTTP_204_NO_CONTENT,
     response_class=Response,
+    responses=PROFILE_NOT_FOUND,
 )
 async def delete_soil_profile(
     id: str,
