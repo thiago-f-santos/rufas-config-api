@@ -3,6 +3,8 @@ from pathlib import Path
 from pydantic import Field
 from pydantic_settings import BaseSettings
 
+from rufas_config_api.providers.municipality.seed import DEFAULT_SEED_PATH
+
 
 class Settings(BaseSettings):
     nasa_power_base_url: str = "https://power.larc.nasa.gov"
@@ -13,3 +15,4 @@ class Settings(BaseSettings):
     soil_warning_distance_km: float = Field(default=50.0, gt=0)
     soil_catalog_path: Path = Path("data/soil/soil_catalog.sqlite")
     soil_max_rings: int = Field(default=80, ge=1)
+    municipality_seed_path: Path = DEFAULT_SEED_PATH

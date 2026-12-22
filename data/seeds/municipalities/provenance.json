@@ -1,0 +1,40 @@
+{
+  "dataset": "IBGE Malha Municipal 2022 (municipal boundaries), GO + DF",
+  "publisher": "Instituto Brasileiro de Geografia e Estatistica (IBGE)",
+  "attribution": "Source: IBGE, Malha Municipal 2022 and API de Localidades (public data, free use with source credit)",
+  "period": 2022,
+  "quality": "intermediaria",
+  "crs": "served in SIRGAS 2000 (EPSG:4674) lon/lat degrees; stored as EPSG:4326 (sub-metre difference)",
+  "retrieved_at": "2026-12-22",
+  "file": "go_df_2022.geojson",
+  "file_size_bytes": 678061,
+  "sha256": "efe00bbfed690adb4832c6a6b4d90156ab984b33acacf4f01f6a3c527167cbd9",
+  "feature_count": 247,
+  "names_vintage": "boundaries are the 2022 mesh; names come from the localidades API, which has no period parameter, so they are current as of retrieved_at",
+  "properties": {
+    "code": "IBGE 7-digit municipality code (codarea)",
+    "name": "municipality name from the localidades API",
+    "uf": "2-letter state abbreviation"
+  },
+  "transformations": [
+    "Polygon geometries wrapped as MultiPolygon",
+    "features sorted by code; coordinates kept as served (4 decimals)"
+  ],
+  "sources": [
+    {
+      "uf": "GO",
+      "uf_code": 52,
+      "boundaries_url": "https://servicodados.ibge.gov.br/api/v3/malhas/estados/52?formato=application/vnd.geo%2Bjson&intrarregiao=municipio&qualidade=intermediaria&periodo=2022",
+      "names_url": "https://servicodados.ibge.gov.br/api/v1/localidades/estados/52/municipios",
+      "feature_count": 246
+    },
+    {
+      "uf": "DF",
+      "uf_code": 53,
+      "boundaries_url": "https://servicodados.ibge.gov.br/api/v3/malhas/estados/53?formato=application/vnd.geo%2Bjson&intrarregiao=municipio&qualidade=intermediaria&periodo=2022",
+      "names_url": "https://servicodados.ibge.gov.br/api/v1/localidades/estados/53/municipios",
+      "feature_count": 1
+    }
+  ],
+  "build_script": "build_seed.py"
+}

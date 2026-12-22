@@ -65,14 +65,18 @@ def test_alembic_env_get_url_resolution(monkeypatch):
 
 
 def test_migration_revision_chain():
-    """Verify revision chain ('0001' -> '0002') and down_revision continuity."""
+    """Verify revision chain ('0001' -> '0002' -> '0003') and down_revision continuity."""
     root_dir = Path(__file__).resolve().parents[1]
     alembic_ini = root_dir / "alembic.ini"
     config = Config(str(alembic_ini))
     script_dir = ScriptDirectory.from_config(config)
 
     heads = script_dir.get_heads()
-    assert heads == ["0002"], f"Expected single head '0002', got {heads}"
+    assert heads == ["0003"], f"Expected single head '0003', got {heads}"
+
+    rev_0003 = script_dir.get_revision("0003")
+    assert rev_0003 is not None
+    assert rev_0003.down_revision == "0002"
 
     rev_0002 = script_dir.get_revision("0002")
     assert rev_0002 is not None
@@ -85,8 +89,8 @@ def test_migration_revision_chain():
     assert rev_0001.down_revision is None
 
     # Walk from head down to base
-    chain = [rev.revision for rev in script_dir.walk_revisions(base="base", head="0002")]
-    assert chain == ["0002", "0001"], f"Unexpected revision chain: {chain}"
+    chain = [rev.revision for rev in script_dir.walk_revisions(base="base", head="0003")]
+    assert chain == ["0003", "0002", "0001"], f"Unexpected revision chain: {chain}"
 
 
 def test_v0_coverage_seed_parser():
@@ -159,6 +163,19 @@ def test_v0_profiles_seed_parser():
         assert prov_loc["longitude"] == pytest.approx(p["longitude"])
 
 
+def test_municipality_seed_parser():
+    """Verify 0003 parses the IBGE 2022 GO+DF municipality seed."""
+    root_dir = Path(__file__).resolve().parents[1]
+    config = Config(str(root_dir / "alembic.ini"))
+    rev_0003 = ScriptDirectory.from_config(config).get_revision("0003")
+    assert rev_0003 is not None
+    rows = rev_0003.module.load_municipality_rows()
+    assert len(rows) == 247
+    assert {row["uf"] for row in rows} == {"GO", "DF"}
+    assert len({row["code"] for row in rows}) == 247
+    assert all(row["geojson"].startswith('{"type":"MultiPolygon"') for row in rows)
+
+
 def test_migration_offline_sql_generation():
     """Verify Alembic offline SQL emission for 0001 and 0002 revisions."""
     root_dir = Path(__file__).resolve().parents[1]
@@ -188,6 +205,13 @@ def test_migration_offline_sql_generation():
     assert "ST_SetSRID" in sql_text
     assert "ST_MakePoint" in sql_text
 
+    # Verify 0003 operations in generated SQL
+    assert "CREATE TABLE municipalities" in sql_text
+    assert "geometry(MULTIPOLYGON,4326)" in sql_text
+    assert "idx_municipalities_geom" in sql_text
+    assert sql_text.count("INSERT INTO municipalities") == 247
+    assert "ST_GeomFromGeoJSON" in sql_text
+
 
 async def _check_postgres_alive(url: str) -> None:
     engine = create_async_engine(url, echo=False)
@@ -214,3 +238,15 @@ def test_live_migration_execution():
     # Test upgrade head and downgrade base
     command.upgrade(config, "head")
     command.downgrade(config, "base")
+
+
+def test_alembic_target_metadata_covers_soil_and_municipality_tables():
+    """Autogenerate must know every table, or it proposes dropping the missing ones."""
+    env_py = Path(__file__).resolve().parents[1] / "alembic" / "env.py"
+    spec = importlib.util.spec_from_file_location("env_metadata_module", env_py)
+    assert spec is not None and spec.loader is not None
+    env_module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(env_module)
+
+    tables = {name for metadata in env_module.target_metadata for name in metadata.tables}
+    assert {"municipalities", "soil_profiles"} <= tables

@@ -74,3 +74,11 @@ def test_soil_database_settings_env(monkeypatch):
     assert settings.database_url == "postgresql+asyncpg://user:pass@localhost:5432/custom_db"
     assert settings.soil_max_distance_km == 150.0
     assert settings.soil_warning_distance_km == 25.0
+
+
+def test_municipality_seed_path_defaults_to_packaged_seed(monkeypatch):
+    from rufas_config_api.providers.municipality.seed import DEFAULT_SEED_PATH
+
+    monkeypatch.delenv("MUNICIPALITY_SEED_PATH", raising=False)
+    assert Settings().municipality_seed_path == DEFAULT_SEED_PATH
+    assert DEFAULT_SEED_PATH.is_file()
